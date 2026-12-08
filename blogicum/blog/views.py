@@ -2,12 +2,13 @@ from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from blog.models import Category, Post, User
 
-from .forms import ProfileForm, PostForm
+from .forms import PostForm, ProfileForm
 
 
 def index(request):
@@ -21,7 +22,7 @@ def index(request):
 def post_detail(request, id):
     template = 'blog/detail.html'
     post = get_object_or_404(
-        get_filtered_posts(),
+        get_filtered_posts(request.user),
         pk=id
     )
     return render(request, template, {'post': post})
@@ -34,16 +35,7 @@ def category_posts(request, category_slug):
         slug=category_slug,
         is_published=True
     )
-    post_list = Post.objects.select_related(
-        'author',
-        'location',
-        'category',
-        'advertisement'
-    ).filter(
-        category=category,
-        is_published=True,
-        pub_date__lte=datetime.now()
-    )
+    post_list = get_filtered_posts().filter(category=category)
     page_obj = paginate_posts(request, post_list)
     context = {
         'category': category,
@@ -52,18 +44,19 @@ def category_posts(request, category_slug):
     return render(request, template, context)
 
 
-def get_filtered_posts():
-    post_list = Post.objects.select_related(
-        'author',
-        'location',
-        'category',
-        'advertisement'
-    ).filter(
+def get_filtered_posts(user=None):
+    visible = Q(
         pub_date__lte=timezone.now(),
         is_published=True,
-        category__is_published=True
+        category__is_published=True,
     )
-    return post_list
+
+    if user is not None and user.is_authenticated:
+        visible = visible | Q(author=user)
+
+    return Post.objects.select_related(
+        'author', 'location', 'category', 'advertisement',
+    ).filter(visible)
 
 
 def paginate_posts(request, posts):
@@ -75,11 +68,7 @@ def paginate_posts(request, posts):
 def profile_view(request, username):
     template = 'blog/profile.html'
     profile = get_object_or_404(User, username=username)
-    if request.user == profile:
-        posts = Post.objects.all().filter(author=profile)
-    else:
-        posts = get_filtered_posts().filter(author=profile)
-    
+    posts = get_filtered_posts(request.user).filter(author=profile)
     page_obj = paginate_posts(request, posts)
     context = {'profile': profile, 'page_obj': page_obj}
     return render(request, template, context)
@@ -104,15 +93,31 @@ def edit_profile(request):
 
 
 @login_required
-def create_post(request):
-    if request.method == 'POST':
-        form = PostForm(request.POST, files=request.FILES)
+def post_form(request, post_id=None):
+    if post_id is None:
+        instance = None
     else:
-        form = PostForm()
+        instance = get_object_or_404(Post, pk=post_id)
+        if instance.author_id != request.user.pk:
+            return redirect('blog:post_detail', id=post_id)
+
+    if request.method == 'POST':
+        form = PostForm(
+            request.POST,
+            files=request.FILES,
+            instance=instance,
+        )
+    else:
+        form = PostForm(instance=instance)
 
     if form.is_valid():
-        form.save()
-        form.author = request.user
-        return redirect('blog:profile', username=request.user.username)
+        if instance is None:
+            post = form.save(commit=False)
+            post.author = request.user
+            post.save()
+            return redirect('blog:profile', username=request.user.username)
+
+        post = form.save()
+        return redirect('blog:post_detail', id=post.pk)
 
     return render(request, 'blog/create.html', {'form': form})
