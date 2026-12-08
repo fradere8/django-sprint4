@@ -52,19 +52,18 @@ class Location(BaseModel):
         return self.name
 
 
-
 class Advertisement(BaseModel):
     title = models.CharField(
         max_length=256,
         verbose_name='Название')
     description = models.TextField(verbose_name='Описание')
-    
+
     class Meta:
         verbose_name = 'реклама'
         verbose_name_plural = 'Рекламные предложения'
-        
+
     def __str__(self):
-            return self.title
+        return self.title
 
 
 class Post(BaseModel):
@@ -106,13 +105,17 @@ class Post(BaseModel):
         blank=True,
         verbose_name='Реклама'
     )
-    image = models.ImageField('Изображение', upload_to='posts_images', blank=True)
+    image = models.ImageField(
+        'Изображение',
+        upload_to='posts_images',
+        blank=True,
+    )
 
     class Meta:
         verbose_name = 'публикация'
         verbose_name_plural = 'Публикации'
         ordering = ('-pub_date',)
-        
+
 
 class Comment(models.Model):
     post = models.ForeignKey(
@@ -130,4 +133,3 @@ class Comment(models.Model):
 
     class Meta:
         ordering = ('created_at', 'pk')
-        

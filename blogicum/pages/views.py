@@ -8,10 +8,10 @@ class AboutView(TemplateView):
 
 class RulesView(TemplateView):
     template_name = 'pages/rules.html'
- 
-    
+
+
 def page_not_found(request, exception):
-        return render(request, 'pages/404.html', status=404)
+    return render(request, 'pages/404.html', status=404)
 
 
 def csrf_failure(request, reason=''):
