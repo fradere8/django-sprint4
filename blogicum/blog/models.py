@@ -106,6 +106,7 @@ class Post(BaseModel):
         blank=True,
         verbose_name='Реклама'
     )
+    image = models.ImageField('Изображение', upload_to='posts_images', blank=True)
 
     class Meta:
         verbose_name = 'публикация'
