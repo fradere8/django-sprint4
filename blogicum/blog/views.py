@@ -67,7 +67,9 @@ def get_filtered_posts(user=None):
 
 def paginate_posts(request, posts):
     comment_count = Count('comments')
-    posts = posts.annotate(comment_count=comment_count)
+    posts = posts.annotate(
+        comment_count=comment_count
+    ).order_by('-pub_date', '-pk')
     paginator = Paginator(posts, 10)
     page_number = request.GET.get('page')
     return paginator.get_page(page_number)
