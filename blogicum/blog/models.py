@@ -115,6 +115,9 @@ class Post(BaseModel):
         verbose_name = 'публикация'
         verbose_name_plural = 'Публикации'
         ordering = ('-pub_date',)
+        
+    def __str__(self):
+        return self.title[:20]
 
 
 class Comment(models.Model):
@@ -133,3 +136,6 @@ class Comment(models.Model):
 
     class Meta:
         ordering = ('created_at', 'pk')
+        
+    def __str__(self):
+            return self.title[:20]
