@@ -132,6 +132,7 @@ class Comment(models.Model):
         related_name='comments',
     )
     text = models.TextField('Текст комментария')
+    title = models.CharField('Заголовок комментария', max_length=256, blank=True)
     created_at = models.DateTimeField('Добавлен', auto_now_add=True)
 
     class Meta:

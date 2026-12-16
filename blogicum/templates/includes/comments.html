@@ -18,6 +18,9 @@
       </h5>
       <small class="text-muted">{{ comment.created_at }}</small>
       <br>
+      {% if comment.title %}
+        <strong>{{ comment.title }}</strong><br>
+      {% endif %}
       {{ comment.text|linebreaksbr }}
     </div>
     {% if user == comment.author %}
